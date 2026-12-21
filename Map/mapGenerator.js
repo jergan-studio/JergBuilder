@@ -120,6 +120,8 @@ export class MapGenerator {
             leavesPink: new THREE.MeshLambertMaterial({ color: 0xf078b8 }),
             leavesOrange: new THREE.MeshLambertMaterial({ color: 0xf39a36 }),
             leavesPurple: new THREE.MeshLambertMaterial({ color: 0x9b72d1 }),
+            orange: new THREE.MeshLambertMaterial({ color: 0xf39a36 }),
+            purple: new THREE.MeshLambertMaterial({ color: 0x9b72d1 }),
             
             // --- WATER BLOCK MATERIAL ---
             water: new THREE.MeshLambertMaterial({ 
