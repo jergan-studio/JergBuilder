@@ -18,7 +18,7 @@ export class SurvivalMode {
         this.inventory = Object.fromEntries(SLOTS.map(slot => [slot.key, 0]));
         this.selected = 0;
         this.health = 100;
-        this.dayTime = 0;
+        this.dayTime = 45;
         this.dayLength = 150;
         this.mobs = [];
         this.spawnTimer = 0;
@@ -34,6 +34,13 @@ export class SurvivalMode {
             }
         };
         window.addEventListener('keydown', this.keyHandler);
+        this.wheelHandler = (event) => {
+            if (document.pointerLockElement) {
+                this.selected = (this.selected + (event.deltaY > 0 ? 1 : 7)) % 8;
+                this.renderHotbar();
+            }
+        };
+        window.addEventListener('wheel', this.wheelHandler);
     }
 
     createHud() {
