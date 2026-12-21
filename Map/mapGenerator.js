@@ -115,6 +115,13 @@ export class MapGenerator {
             grass: new THREE.MeshLambertMaterial({ map: grassTexture, color: 0x557a2b }),
             dirt: new THREE.MeshLambertMaterial({ color: 0x5c4033 }),
             stone: new THREE.MeshLambertMaterial({ color: 0x777777 }),
+            wood: new THREE.MeshLambertMaterial({ color: 0x95602f }),
+            leaves: new THREE.MeshLambertMaterial({ color: 0x39a852 }),
+            leavesPink: new THREE.MeshLambertMaterial({ color: 0xf078b8 }),
+            leavesOrange: new THREE.MeshLambertMaterial({ color: 0xf39a36 }),
+            leavesPurple: new THREE.MeshLambertMaterial({ color: 0x9b72d1 }),
+            orange: new THREE.MeshLambertMaterial({ color: 0xf39a36 }),
+            purple: new THREE.MeshLambertMaterial({ color: 0x9b72d1 }),
             
             // --- WATER BLOCK MATERIAL ---
             water: new THREE.MeshLambertMaterial({ 
@@ -173,6 +180,28 @@ export class MapGenerator {
                     this.addBlock(x, y, z, mat);
                 }
 
+                // Colorful voxel trees, spaced across the landscape.
+                const treeRoll = this.noise.get2D(x * 0.31 + 500, z * 0.31 + 500);
+                const isTreeSpot = treeRoll > 0.72 && Math.abs(x) > 3 && Math.abs(z) > 3 && x % 3 === 0 && z % 3 === 0;
+                if (isTreeSpot && maxTerrainHeight > this.waterLevel + 1) {
+                    const trunkHeight = 3 + Math.floor(this.noise.get2D(x + 70, z + 70) * 2);
+                    for (let ty = 1; ty <= trunkHeight; ty++) {
+                        this.addBlock(x, maxTerrainHeight + ty, z, this.materials.wood, 'wood');
+                    }
+                    const canopyY = maxTerrainHeight + trunkHeight;
+                    const palette = [this.materials.leaves, this.materials.leavesPink, this.materials.leavesOrange, this.materials.leavesPurple];
+                    const canopy = palette[Math.abs(x * 7 + z * 11) % palette.length];
+                    for (let dx = -2; dx <= 2; dx++) {
+                        for (let dz = -2; dz <= 2; dz++) {
+                            for (let dy = -1; dy <= 1; dy++) {
+                                if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) <= 4 && !(dx === 0 && dz === 0 && dy < 0)) {
+                                    this.addBlock(x + dx, canopyY + dy, z + dz, canopy, 'leaves');
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Fill water up to baseline height
                 for (let y = maxTerrainHeight + 1; y <= this.waterLevel; y++) {
                     this.addBlock(x, y, z, this.materials.water);
@@ -183,12 +212,14 @@ export class MapGenerator {
         return this.worldBlocks;
     }
 
-    addBlock(x, y, z, material = this.materials.grass) {
+    addBlock(x, y, z, material = this.materials.grass, blockType = null) {
         const key = `${x},${y},${z}`;
         if (this.blockMap.has(key)) return null;
 
         const block = new THREE.Mesh(this.blockGeometry, material);
         block.position.set(x + 0.5, y + 0.5, z + 0.5);
+        const materialKey = Object.keys(this.materials).find(key => this.materials[key] === material);
+        block.userData.blockType = blockType || materialKey || 'block';
         block.castShadow = true;
         block.receiveShadow = true;
 

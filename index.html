@@ -206,6 +206,12 @@
             border: 1px solid rgba(0, 0, 0, 0.5);
         }
 
+        #survival-hud { position:absolute; top:18px; left:18px; z-index:110; display:flex; gap:14px; align-items:center; padding:10px 14px; color:#fff; background:rgba(0,0,0,.62); border:1px solid rgba(255,255,255,.25); border-radius:7px; font-size:13px; text-shadow:1px 1px 2px #000; pointer-events:none; }
+        #survival-hud.hidden { display:none !important; }
+        #health-display { color:#ff7777; font-weight:bold; }
+        #time-display { color:#ffe08a; font-weight:bold; }
+        #inventory-hint { color:#ddd; }
+
         .hotbar-number {
             position: absolute;
             top: 2px;
@@ -228,6 +234,7 @@
 
     <div id="crosshair"></div>
     <div id="hotbar"></div>
+    <div id="survival-hud" class="hidden"><span id="health-display">❤ 100</span><span id="time-display">DAY</span><span id="inventory-hint">Punch trees to collect wood</span></div>
 
     <div id="ui-overlay">
 
@@ -241,7 +248,8 @@
 
         <div id="menu-worlds" class="menu-panel hidden">
             <h2>Select World</h2>
-            <button id="btn-play-world" class="menu-btn">▶ Play Singleplayer</button>
+            <button id="btn-play-world" class="menu-btn">▶ Play Creative</button>
+            <button id="btn-play-survival" class="menu-btn">🌲 Play Survival</button>
             <button class="menu-btn btn-back">Back</button>
         </div>
 

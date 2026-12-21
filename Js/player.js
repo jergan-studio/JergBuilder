@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export class Player {
-    constructor(scene, camera, mapGenerator, modLoader = null) {
+    constructor(scene, camera, mapGenerator, modLoader = null, survivalMode = null) {
         this.scene = scene;
         this.camera = camera;
         this.mapGenerator = mapGenerator;
         this.modLoader = modLoader;
+        this.survivalMode = survivalMode;
 
         // Player Physical Dimensions
         this.scale = 0.5;
@@ -104,7 +105,8 @@ export class Player {
             if (e.button === 0) {
                 // Left Click: Break Block
                 const { targetBlock } = lookData;
-                this.mapGenerator.removeBlock(targetBlock.x, targetBlock.y, targetBlock.z);
+                if (this.survivalMode) this.survivalMode.breakBlock(targetBlock);
+                else this.mapGenerator.removeBlock(targetBlock.x, targetBlock.y, targetBlock.z);
 
                 // Mod Hook
                 if (this.modLoader) {
@@ -116,7 +118,9 @@ export class Player {
                 const matKey = this.slotMaterials[this.selectedSlot] || 'grass';
                 const mat = this.mapGenerator.materials[matKey] || this.mapGenerator.materials.grass;
 
-                const placedBlock = this.mapGenerator.addBlock(placeBlock.x, placeBlock.y, placeBlock.z, mat);
+                const placedBlock = this.survivalMode
+                    ? this.survivalMode.placeBlock(placeBlock)
+                    : this.mapGenerator.addBlock(placeBlock.x, placeBlock.y, placeBlock.z, mat);
 
                 // Mod Hook
                 if (this.modLoader && placedBlock) {
