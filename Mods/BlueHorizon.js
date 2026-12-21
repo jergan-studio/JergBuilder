@@ -67,7 +67,7 @@
 
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <common>',
-          '#include <common>\\nuniform float blueHorizonStrength;'
+          '#include <common>\nuniform float blueHorizonStrength;'
         );
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <color_fragment>',
