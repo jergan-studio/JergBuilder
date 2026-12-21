@@ -12,7 +12,8 @@ const panels = {
     worlds: document.getElementById('menu-worlds'),
     mods: document.getElementById('menu-mods'),
     skin: document.getElementById('menu-skin'),
-    settings: document.getElementById('menu-settings')
+    settings: document.getElementById('menu-settings'),
+    pause: document.getElementById('menu-pause')
 };
 
 function showScreen(screenKey) {
@@ -49,6 +50,80 @@ document.querySelectorAll('.btn-back').forEach(btn => {
         showScreen('title');
     });
 });
+
+// --- 1B. LOCAL WORLDS MENU ---
+const WORLDS_STORAGE_KEY = 'jergbuilder.worlds.v1';
+function readWorlds() {
+    try {
+        const worlds = JSON.parse(localStorage.getItem(WORLDS_STORAGE_KEY) || '[]');
+        return Array.isArray(worlds) ? worlds : [];
+    } catch { return []; }
+}
+function saveWorlds(worlds) {
+    try { localStorage.setItem(WORLDS_STORAGE_KEY, JSON.stringify(worlds)); }
+    catch (error) { console.error('Could not save worlds:', error); }
+}
+function renderWorlds() {
+    const list = document.getElementById('world-list');
+    if (!list) return;
+    const worlds = readWorlds();
+    list.innerHTML = '';
+    if (!worlds.length) {
+        list.innerHTML = '<div id="world-empty">No worlds yet. Create your first world above.</div>';
+        return;
+    }
+    worlds.forEach(world => {
+        const row = document.createElement('div');
+        row.className = 'world-entry';
+        const name = document.createElement('div');
+        name.className = 'world-name';
+        name.textContent = world.name + ' · ' + (world.mode === 'survival' ? 'Survival' : 'Creative');
+        const play = document.createElement('button');
+        play.className = 'menu-btn';
+        play.textContent = 'Play';
+        play.addEventListener('click', () => launchSingleplayer(world.mode, world.seed));
+        const remove = document.createElement('button');
+        remove.className = 'menu-btn';
+        remove.textContent = 'Delete';
+        remove.setAttribute('aria-label', 'Delete ' + world.name);
+        remove.addEventListener('click', () => {
+            if (!confirm('Delete world "' + world.name + '"?')) return;
+            saveWorlds(readWorlds().filter(item => item.id !== world.id));
+            renderWorlds();
+        });
+        row.append(name, play, remove);
+        list.appendChild(row);
+    });
+}
+function createWorld(mode) {
+    const field = document.getElementById('world-name');
+    const name = field?.value.trim() || (mode === 'survival' ? 'Survival World' : 'Creative World');
+    const worlds = readWorlds();
+    worlds.unshift({
+        id: (window.crypto?.randomUUID?.() || String(Date.now()) + Math.random()),
+        name,
+        mode,
+        seed: 'jerg_' + Math.random().toString(36).slice(2, 11),
+        createdAt: Date.now()
+    });
+    saveWorlds(worlds);
+    if (field) field.value = '';
+    renderWorlds();
+}
+bindClick('btn-create-creative', () => createWorld('creative'));
+bindClick('btn-create-survival', () => createWorld('survival'));
+bindClick('btn-resume', resumeGame);
+bindClick('btn-quit-world', () => {
+    document.exitPointerLock?.();
+    sessionStorage.setItem('jergbuilder.openMenu', 'worlds');
+    window.location.reload();
+});
+document.getElementById('btn-worlds')?.addEventListener('click', renderWorlds);
+if (sessionStorage.getItem('jergbuilder.openMenu') === 'worlds') {
+    sessionStorage.removeItem('jergbuilder.openMenu');
+    renderWorlds();
+    showScreen('worlds');
+}
 
 // --- 2. SKIN SELECTION SYSTEM ---
 let selectedSkin = 'default';
@@ -203,13 +278,13 @@ if (fovSlider) {
 }
 
 // --- 8. GAME LAUNCH & POINTER LOCK ---
-function launchSingleplayer(mode = 'creative') {
+function launchSingleplayer(mode = 'creative', seed = null) {
     playMusic();
 
     if (!gameStarted) {
         try {
-            const seed = `world_${Math.floor(Math.random() * 99999)}`;
-            mapGenerator = new MapGenerator(scene, seed);
+            const worldSeed = seed || `world_${Math.floor(Math.random() * 99999)}`;
+            mapGenerator = new MapGenerator(scene, worldSeed);
             mapGenerator.generate();
 
             survivalMode = mode === 'survival' ? new SurvivalMode(scene, mapGenerator) : null;
@@ -232,8 +307,29 @@ function launchSingleplayer(mode = 'creative') {
     if (!touchMode && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
 }
 
-bindClick('btn-play-world', () => launchSingleplayer('creative'));
-bindClick('btn-play-survival', () => launchSingleplayer('survival'));
+function resumeGame() {
+    document.getElementById('ui-overlay')?.classList.add('hidden');
+    if (player && !window.matchMedia('(pointer: coarse)').matches) {
+        renderer.domElement.requestPointerLock?.();
+    }
+    if (player) {
+        Object.keys(player.keys).forEach(key => player.keys[key] = false);
+    }
+}
+function pauseGame() {
+    if (!gameStarted) return;
+    Object.keys(player?.keys || {}).forEach(key => { if (player) player.keys[key] = false; });
+    document.exitPointerLock?.();
+    document.getElementById('touch-controls')?.classList.remove('active');
+    document.getElementById('ui-overlay')?.classList.remove('hidden');
+    showScreen('pause');
+}
+window.addEventListener('keydown', event => {
+    if (event.code !== 'Escape' || !gameStarted) return;
+    event.preventDefault();
+    if (!panels.pause?.classList.contains('hidden')) resumeGame();
+    else pauseGame();
+});
 
 document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement !== renderer.domElement && !gameStarted) {
