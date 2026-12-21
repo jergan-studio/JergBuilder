@@ -197,11 +197,10 @@ function loadModFile(file) {
 
             let scriptError = null;
             const onWindowError = event => {
-                const filename = String(event.filename || '');
-                if (!filename || filename.includes('jergbuilder-mod-' + file.name.replace(/[^a-z0-9._-]/gi, '_'))) {
-                    scriptError = event.error || new Error(event.message || 'The mod raised a JavaScript error.');
-                    event.preventDefault();
-                }
+                // Script execution is synchronous here, so any error during append
+                // belongs to the mod currently being loaded.
+                scriptError = event.error || new Error(event.message || 'The mod raised a JavaScript error.');
+                event.preventDefault();
             };
 
             window.addEventListener('error', onWindowError, true);
