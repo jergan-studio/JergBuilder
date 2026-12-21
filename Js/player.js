@@ -44,6 +44,8 @@ export class Player {
         this.keys = { forward: false, backward: false, left: false, right: false, jump: false };
         this.pitch = 0;
         this.yaw = 0;
+        this.mouseSensitivity = 0.007;
+        this.mobileMove = { x: 0, y: 0 };
 
         this.raycaster = new THREE.Raycaster();
         this.reachDistance = 8;
@@ -90,11 +92,53 @@ export class Player {
             if (document.pointerLockElement) this.rotateView(e.movementX, e.movementY);
         });
 
+        // Analog movement joystick (left thumb).
+        const pad = document.getElementById('mobile-pad');
+        const knob = document.getElementById('joystick-knob');
+        let movePointer = null;
+        const resetJoystick = () => {
+            this.mobileMove.x = 0;
+            this.mobileMove.y = 0;
+            if (knob) knob.style.transform = 'translate(-50%, -50%)';
+        };
+        pad?.addEventListener('pointerdown', event => {
+            if (!window.matchMedia('(pointer: coarse)').matches && window.innerWidth > 800) return;
+            event.preventDefault();
+            movePointer = event.pointerId;
+            pad.setPointerCapture(event.pointerId);
+            updateJoystick(event);
+        });
+        const updateJoystick = event => {
+            if (event.pointerId !== movePointer || !pad) return;
+            const rect = pad.getBoundingClientRect();
+            const radius = rect.width * 0.34;
+            const dx = event.clientX - (rect.left + rect.width / 2);
+            const dy = event.clientY - (rect.top + rect.height / 2);
+            const length = Math.hypot(dx, dy) || 1;
+            const scale = Math.min(1, radius / length);
+            const x = dx * scale / radius;
+            const y = dy * scale / radius;
+            this.mobileMove.x = Math.abs(x) < 0.08 ? 0 : x;
+            this.mobileMove.y = Math.abs(y) < 0.08 ? 0 : y;
+            if (knob) knob.style.transform = `translate(calc(-50% + ${dx * scale}px), calc(-50% + ${dy * scale}px))`;
+        };
+        pad?.addEventListener('pointermove', updateJoystick);
+        const stopJoystick = event => {
+            if (event.pointerId !== movePointer) return;
+            movePointer = null;
+            resetJoystick();
+        };
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type =>
+            pad?.addEventListener(type, stopJoystick)
+        );
+
+        // Right-side touch-look zone.
         const lookZone = document.getElementById('look-zone');
         let lookPointer = null;
         let lastX = 0, lastY = 0;
         lookZone?.addEventListener('pointerdown', event => {
-            if (!window.matchMedia('(pointer: coarse)').matches) return;
+            if (!window.matchMedia('(pointer: coarse)').matches && window.innerWidth > 800) return;
+            event.preventDefault();
             lookPointer = event.pointerId;
             lastX = event.clientX;
             lastY = event.clientY;
@@ -112,8 +156,8 @@ export class Player {
     }
 
     rotateView(deltaX, deltaY) {
-        this.yaw -= deltaX * 0.004;
-        this.pitch -= deltaY * 0.004;
+        this.yaw -= deltaX * this.mouseSensitivity;
+        this.pitch -= deltaY * this.mouseSensitivity;
         this.pitch = Math.max(-Math.PI / 2.05, Math.min(Math.PI / 2.05, this.pitch));
     }
 
@@ -283,10 +327,8 @@ export class Player {
 
     update(delta) {
         const moveDir = new THREE.Vector3();
-        if (this.keys.forward) moveDir.z -= 1;
-        if (this.keys.backward) moveDir.z += 1;
-        if (this.keys.left) moveDir.x -= 1;
-        if (this.keys.right) moveDir.x += 1;
+        moveDir.z += (this.keys.backward ? 1 : 0) - (this.keys.forward ? 1 : 0) + this.mobileMove.y;
+        moveDir.x += (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0) + this.mobileMove.x;
 
         moveDir.normalize();
         moveDir.applyEuler(new THREE.Euler(0, this.yaw, 0, 'YXZ'));
