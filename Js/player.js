@@ -87,12 +87,34 @@ export class Player {
         window.addEventListener('keyup', (e) => this.updateKey(e.code, false));
 
         window.addEventListener('mousemove', (e) => {
-            if (document.pointerLockElement) {
-                this.yaw -= e.movementX * 0.002;
-                this.pitch -= e.movementY * 0.002;
-                this.pitch = Math.max(-Math.PI / 2.05, Math.min(Math.PI / 2.05, this.pitch));
-            }
+            if (document.pointerLockElement) this.rotateView(e.movementX, e.movementY);
         });
+
+        const lookZone = document.getElementById('look-zone');
+        let lookPointer = null;
+        let lastX = 0, lastY = 0;
+        lookZone?.addEventListener('pointerdown', event => {
+            if (!window.matchMedia('(pointer: coarse)').matches) return;
+            lookPointer = event.pointerId;
+            lastX = event.clientX;
+            lastY = event.clientY;
+            lookZone.setPointerCapture(event.pointerId);
+        });
+        lookZone?.addEventListener('pointermove', event => {
+            if (event.pointerId !== lookPointer) return;
+            this.rotateView(event.clientX - lastX, event.clientY - lastY);
+            lastX = event.clientX;
+            lastY = event.clientY;
+        });
+        const stopLook = event => { if (event.pointerId === lookPointer) lookPointer = null; };
+        lookZone?.addEventListener('pointerup', stopLook);
+        lookZone?.addEventListener('pointercancel', stopLook);
+    }
+
+    rotateView(deltaX, deltaY) {
+        this.yaw -= deltaX * 0.004;
+        this.pitch -= deltaY * 0.004;
+        this.pitch = Math.max(-Math.PI / 2.05, Math.min(Math.PI / 2.05, this.pitch));
     }
 
     setupBuildingControls() {
