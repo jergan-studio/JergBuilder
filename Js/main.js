@@ -342,10 +342,6 @@ document.addEventListener('pointerlockchange', () => {
     }
     if (document.pointerLockElement === renderer.domElement) {
         overlay?.classList.add('hidden');
-    } else if (!window.matchMedia('(pointer: coarse)').matches) {
-        Object.keys(player?.keys || {}).forEach(key => { if (player) player.keys[key] = false; });
-        overlay?.classList.remove('hidden');
-        showScreen('pause');
     }
 });
 
