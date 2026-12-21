@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Player } from './player.js';
+import { SurvivalMode } from './survival.js';
 import { MapGenerator } from '../Map/mapGenerator.js';
 
 // --- 0. EXPOSE GLOBALS FOR MODS & SHADERS ---
@@ -169,6 +170,7 @@ window.addEventListener('wheel', (e) => {
 let gameStarted = false;
 let player = null;
 let mapGenerator = null;
+let survivalMode = null;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
@@ -201,7 +203,7 @@ if (fovSlider) {
 }
 
 // --- 8. GAME LAUNCH & POINTER LOCK ---
-function launchSingleplayer() {
+function launchSingleplayer(mode = 'creative') {
     playMusic();
 
     if (!gameStarted) {
@@ -210,11 +212,13 @@ function launchSingleplayer() {
             mapGenerator = new MapGenerator(scene, seed);
             mapGenerator.generate();
 
-            player = new Player(scene, camera, mapGenerator);
+            survivalMode = mode === 'survival' ? new SurvivalMode(scene, mapGenerator) : null;
+            player = new Player(scene, camera, mapGenerator, null, survivalMode);
             
             // Expose player & generator for mod scripts
             window.player = player;
             window.mapGenerator = mapGenerator;
+            window.survivalMode = survivalMode;
             
             gameStarted = true;
         } catch (err) {
@@ -226,7 +230,8 @@ function launchSingleplayer() {
     renderer.domElement.requestPointerLock();
 }
 
-bindClick('btn-play-world', launchSingleplayer);
+bindClick('btn-play-world', () => launchSingleplayer('creative'));
+bindClick('btn-play-survival', () => launchSingleplayer('survival'));
 
 document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement !== renderer.domElement) {
@@ -283,6 +288,7 @@ function animate() {
 
     if (gameStarted && player) {
         player.update(delta);
+        if (survivalMode) survivalMode.update(delta, player);
     } else {
         const time = clock.getElapsedTime() * 0.15;
         camera.position.set(Math.sin(time) * 25, 18, Math.cos(time) * 25);
