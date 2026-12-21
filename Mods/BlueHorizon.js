@@ -90,21 +90,26 @@
       material.needsUpdate = true;
     }
 
-    function patchObject(object) {
+    function patchMesh(mesh) {
+      if (!mesh?.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mats.forEach(patchMaterial);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+
+    function patchTree(object) {
       if (!object) return;
+      if (object.isMesh) patchMesh(object);
       object.traverse?.(child => {
-        if (!child.isMesh) return;
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        mats.forEach(patchMaterial);
-        child.castShadow = true;
-        child.receiveShadow = true;
+        if (child !== object) patchMesh(child);
       });
     }
 
-    scene.traverse(patchObject);
+    scene.traverse(patchMesh);
     scene.add = function(...objects) {
       const result = originalAdd.apply(this, objects);
-      objects.forEach(patchObject);
+      objects.forEach(patchTree);
       return result;
     };
 
@@ -163,7 +168,7 @@
       setIntensity,
       getIntensity: () => settings.intensity,
       isEnabled: () => settings.enabled,
-      refresh: () => scene.traverse(patchObject)
+      refresh: () => scene.traverse(patchMesh)
     };
 
     apply();
