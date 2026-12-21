@@ -194,10 +194,7 @@ export class MapGenerator {
                     for (let dx = -2; dx <= 2; dx++) {
                         for (let dz = -2; dz <= 2; dz++) {
                             for (let dy = -1; dy <= 1; dy++) {
-                                const canopyDistance = Math.abs(dx) + Math.abs(dz) + Math.abs(dy);
-                                const outerLeaf = canopyDistance === 5 &&
-                                    ((x * 17 + z * 31 + dx * 7 + dz * 13 + dy * 19) % 3 !== 0);
-                                if ((canopyDistance <= 4 || outerLeaf) && !(dx === 0 && dz === 0 && dy < 0)) {
+                                if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) <= 4 && !(dx === 0 && dz === 0 && dy < 0)) {
                                     this.addBlock(x + dx, canopyY + dy, z + dz, canopy, 'leaves');
                                 }
                             }
