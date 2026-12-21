@@ -321,6 +321,7 @@ function clearPlayerKeys() {
 function resumeGame() {
     modsOpen = false;
     clearPlayerKeys();
+    showScreen('title'); // Clear the pause panel so the next Esc press can pause again.
     document.getElementById('touch-controls')?.classList.toggle(
         'active',
         window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 800
