@@ -212,6 +212,29 @@
         #time-display { color:#ffe08a; font-weight:bold; }
         #inventory-hint { color:#ddd; }
 
+
+        /* Mobile touch controls */
+        #touch-controls { display:none; position:fixed; inset:0; z-index:120; pointer-events:none; touch-action:none; }
+        #look-zone { position:absolute; right:0; top:0; width:54%; height:72%; pointer-events:auto; touch-action:none; }
+        #mobile-pad { position:absolute; left:18px; bottom:90px; width:150px; height:150px; pointer-events:auto; }
+        .touch-btn { position:absolute; display:flex; align-items:center; justify-content:center; color:#fff; background:rgba(20,20,20,.58); border:2px solid rgba(255,255,255,.65); border-radius:14px; font: bold 22px Arial,sans-serif; min-width:48px; min-height:48px; touch-action:none; -webkit-tap-highlight-color:transparent; }
+        #move-up { left:51px; top:0; } #move-down { left:51px; bottom:0; }
+        #move-left { left:0; top:51px; } #move-right { right:0; top:51px; }
+        #mobile-actions { position:absolute; right:18px; bottom:100px; width:150px; height:150px; pointer-events:none; }
+        #mobile-actions .touch-btn { pointer-events:auto; width:64px; height:64px; border-radius:50%; font-size:13px; }
+        #mobile-jump { right:0; top:0; } #mobile-break { left:0; bottom:0; } #mobile-place { right:0; bottom:0; }
+        @media (pointer: coarse), (max-width: 800px) {
+            #touch-controls.active { display:block; }
+            #hotbar { bottom:10px; gap:3px; padding:4px; max-width:96vw; }
+            .hotbar-slot { width:clamp(30px, 8vw, 42px); height:clamp(34px, 9vw, 42px); }
+            .hotbar-color-preview { width:22px; height:22px; }
+            #survival-hud { top:8px; left:8px; gap:8px; padding:7px 9px; font-size:11px; }
+            .menu-panel { min-width:min(320px, 90vw); max-width:90vw; padding:22px; }
+            .menu-panel h2 { font-size:20px; }
+            .menu-btn { min-height:46px; }
+            #crosshair { display:none; }
+        }
+
         .hotbar-number {
             position: absolute;
             top: 2px;
@@ -234,6 +257,20 @@
 
     <div id="crosshair"></div>
     <div id="hotbar"></div>
+    <div id="touch-controls">
+        <div id="look-zone" aria-label="Drag to look around"></div>
+        <div id="mobile-pad">
+            <button class="touch-btn" id="move-up" data-key="forward" aria-label="Move forward">▲</button>
+            <button class="touch-btn" id="move-down" data-key="backward" aria-label="Move backward">▼</button>
+            <button class="touch-btn" id="move-left" data-key="left" aria-label="Move left">◀</button>
+            <button class="touch-btn" id="move-right" data-key="right" aria-label="Move right">▶</button>
+        </div>
+        <div id="mobile-actions">
+            <button class="touch-btn" id="mobile-jump" data-key="jump">JUMP</button>
+            <button class="touch-btn" id="mobile-break">BREAK</button>
+            <button class="touch-btn" id="mobile-place">PLACE</button>
+        </div>
+    </div>
     <div id="survival-hud" class="hidden"><span id="health-display">❤ 100</span><span id="time-display">DAY</span><span id="inventory-hint">Punch trees to collect wood</span></div>
 
     <div id="ui-overlay">
