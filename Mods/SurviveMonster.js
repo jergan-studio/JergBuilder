@@ -1,6 +1,6 @@
 /*
  * SURVIVE MONSTER — JergBuilder Survival Mod
- * Version 1.1.0
+ * Version 1.2.0
  * Load from K > Mods after entering a Survival world.
  */
 (() => {
@@ -10,19 +10,25 @@
     return;
   }
 
-  let tries = 0;
-  const waitForWorld = setInterval(() => {
-    tries++;
-    const mode = window.survivalMode;
-    if (mode && window.THREE && window.scene && window.player) {
-      clearInterval(waitForWorld);
-      install(mode, window.THREE, window.scene);
-    } else if (tries >= 240) {
-      clearInterval(waitForWorld);
-      console.error('[Survive Monster] No Survival world found. Create or enter a Survival world, then upload this mod again.');
-      alert('Survive Monster needs an active Survival world. Enter a Survival world, then load the mod again from K > Mods.');
-    }
-  }, 250);
+  let installedMode = null;
+  let waitTimer = null;
+
+  // Mods can be loaded from the title screen. Keep waiting until a Survival
+  // world is created, instead of timing out before the player enters one.
+  function waitForWorld() {
+    if (waitTimer) clearInterval(waitTimer);
+    waitTimer = setInterval(() => {
+      const mode = window.survivalMode;
+      if (mode && window.THREE && window.scene && window.player) {
+        clearInterval(waitTimer);
+        waitTimer = null;
+        if (window.SurviveMonster?.installed) return;
+        install(mode, window.THREE, window.scene);
+      }
+    }, 300);
+  }
+
+  waitForWorld();
 
   function install(mode, THREE, scene) {
     const originalSpawn = mode.spawnMob.bind(mode);
@@ -34,15 +40,16 @@
       { body: 0x876448, dark: 0x493326, eyes: 0xffd34e }
     ];
 
-    function part(parent, size, color, x, y, z, emissive = 0) {
+    function part(parent, size, color, x, y, z, options = {}) {
       const material = new THREE.MeshLambertMaterial({
         color,
-        emissive,
-        emissiveIntensity: emissive ? 0.8 : 0
+        emissive: options.emissive || 0x000000,
+        emissiveIntensity: options.emissive ? 1.1 : 0
       });
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
+      mesh.receiveShadow = true;
       parent.add(mesh);
       return mesh;
     }
@@ -53,27 +60,57 @@
       root.position.set(x + 0.5, y, z + 0.5);
       root.userData.surviveMonster = true;
 
-      part(root, [0.72, 0.82, 0.42], palette.body, 0, 0.82, 0);
-      const head = part(root, [0.62, 0.62, 0.62], palette.body, 0, 1.52, 0);
-      part(root, [0.15, 0.12, 0.05], palette.eyes, -0.16, 1.57, 0.32, palette.eyes);
-      part(root, [0.15, 0.12, 0.05], palette.eyes, 0.16, 1.57, 0.32, palette.eyes);
-      part(root, [0.27, 0.07, 0.05], palette.dark, 0, 1.34, 0.32);
+      // Main creature silhouette: broad shoulders, hunched body and long arms.
+      const body = new THREE.Group();
+      body.position.y = 0.05;
+      root.add(body);
+      part(body, [0.92, 0.92, 0.52], palette.body, 0, 0.98, 0);
+      part(body, [0.68, 0.42, 0.48], palette.dark, 0, 0.48, 0.02);
+      part(body, [0.18, 0.56, 0.18], palette.dark, -0.24, 0.92, 0.29);
+      part(body, [0.18, 0.56, 0.18], palette.dark, 0.24, 0.92, 0.29);
+
+      const head = new THREE.Group();
+      head.position.set(0, 1.72, 0.02);
+      body.add(head);
+      part(head, [0.72, 0.68, 0.66], palette.body, 0, 0, 0);
+      part(head, [0.16, 0.14, 0.07], palette.eyes, -0.19, 0.08, 0.35, { emissive: palette.eyes });
+      part(head, [0.16, 0.14, 0.07], palette.eyes, 0.19, 0.08, 0.35, { emissive: palette.eyes });
+      part(head, [0.34, 0.11, 0.08], 0x171313, 0, -0.19, 0.35);
+      // Uneven horns and cheek spikes give each monster a recognizable face.
+      part(head, [0.16, 0.38, 0.16], palette.dark, -0.24, 0.48, -0.02).rotation.z = 0.28;
+      part(head, [0.16, 0.38, 0.16], palette.dark, 0.24, 0.48, -0.02).rotation.z = -0.28;
+      part(head, [0.18, 0.22, 0.18], palette.dark, -0.39, -0.12, 0.02);
+      part(head, [0.18, 0.22, 0.18], palette.dark, 0.39, -0.12, 0.02);
 
       const arms = [
-        part(root, [0.22, 0.76, 0.24], palette.dark, -0.49, 0.83, 0),
-        part(root, [0.22, 0.76, 0.24], palette.dark, 0.49, 0.83, 0)
+        part(body, [0.25, 0.82, 0.28], palette.dark, -0.62, 0.91, 0),
+        part(body, [0.25, 0.82, 0.28], palette.dark, 0.62, 0.91, 0)
       ];
-      const legs = [
-        part(root, [0.25, 0.48, 0.28], palette.dark, -0.19, 0.24, 0),
-        part(root, [0.25, 0.48, 0.28], palette.dark, 0.19, 0.24, 0)
-      ];
-      scene.add(root);
+      arms[0].rotation.z = -0.12;
+      arms[1].rotation.z = 0.12;
 
+      // Three blocky claws on each hand.
+      for (const side of [-1, 1]) {
+        for (let claw = -1; claw <= 1; claw++) {
+          part(body, [0.075, 0.25, 0.09], 0xb8b6a5, side * (0.62 + claw * 0.09), 0.40, 0.08 + claw * 0.1)
+            .rotation.z = side * -0.18;
+        }
+      }
+
+      const legs = [
+        part(body, [0.29, 0.55, 0.32], palette.dark, -0.23, 0.22, 0),
+        part(body, [0.29, 0.55, 0.32], palette.dark, 0.23, 0.22, 0)
+      ];
+      part(body, [0.38, 0.16, 0.48], palette.dark, -0.23, -0.04, 0.08);
+      part(body, [0.38, 0.16, 0.48], palette.dark, 0.23, -0.04, 0.08);
+
+      scene.add(root);
       const mob = {
         mesh: root,
         attack: 0,
         limbs: [...arms, ...legs],
         head,
+        body,
         phase: Math.random() * Math.PI * 2,
         _surviveMonster: true
       };
@@ -134,12 +171,13 @@
     const api = {
       installed: true,
       name: 'Survive Monster',
-      version: '1.1.0',
+      version: '1.2.0',
       category: 'SURVIVAL',
       spawn() { mode.spawnMob(window.player); },
       clear() { mode.clearMobs(); },
       uninstall() {
         active = false;
+        if (waitTimer) clearInterval(waitTimer);
         mode.clearMobs();
         mode.spawnMob = originalSpawn;
         mode.clearMobs = originalClear;
@@ -148,8 +186,9 @@
     };
 
     window.SurviveMonster = api;
+    installedMode = mode;
     animate();
-    console.info('[Survive Monster] v1.1.0 loaded successfully.');
+    console.info('[Survive Monster] v1.2.0 installed in the active Survival world.');
     console.info('[Survive Monster] Monsters spawn automatically at night. Try SurviveMonster.spawn() to test now.');
   }
 })();
