@@ -216,10 +216,9 @@
         /* Mobile touch controls */
         #touch-controls { display:none; position:fixed; inset:0; z-index:120; pointer-events:none; touch-action:none; }
         #look-zone { position:absolute; right:0; top:0; width:54%; height:72%; pointer-events:auto; touch-action:none; }
-        #mobile-pad { position:absolute; left:18px; bottom:90px; width:150px; height:150px; pointer-events:auto; }
+        #mobile-pad { position:absolute; left:22px; bottom:100px; width:148px; height:148px; pointer-events:auto; border:2px solid rgba(255,255,255,.48); border-radius:50%; background:rgba(15,25,35,.28); box-shadow:inset 0 0 0 1px rgba(0,0,0,.2); touch-action:none; -webkit-tap-highlight-color:transparent; }
+        #joystick-knob { position:absolute; left:50%; top:50%; width:62px; height:62px; transform:translate(-50%,-50%); border-radius:50%; border:2px solid rgba(255,255,255,.85); background:rgba(70,110,145,.78); box-shadow:0 3px 12px rgba(0,0,0,.35); pointer-events:none; }
         .touch-btn { position:absolute; display:flex; align-items:center; justify-content:center; color:#fff; background:rgba(20,20,20,.58); border:2px solid rgba(255,255,255,.65); border-radius:14px; font: bold 22px Arial,sans-serif; min-width:48px; min-height:48px; touch-action:none; -webkit-tap-highlight-color:transparent; }
-        #move-up { left:51px; top:0; } #move-down { left:51px; bottom:0; }
-        #move-left { left:0; top:51px; } #move-right { right:0; top:51px; }
         #mobile-actions { position:absolute; right:18px; bottom:100px; width:150px; height:150px; pointer-events:none; }
         #mobile-actions .touch-btn { pointer-events:auto; width:64px; height:64px; border-radius:50%; font-size:13px; }
         #mobile-jump { right:0; top:0; } #mobile-break { left:0; bottom:0; } #mobile-place { right:0; bottom:0; }
@@ -266,11 +265,8 @@
     <div id="hotbar"></div>
     <div id="touch-controls">
         <div id="look-zone" aria-label="Drag to look around"></div>
-        <div id="mobile-pad">
-            <button class="touch-btn" id="move-up" data-key="forward" aria-label="Move forward">▲</button>
-            <button class="touch-btn" id="move-down" data-key="backward" aria-label="Move backward">▼</button>
-            <button class="touch-btn" id="move-left" data-key="left" aria-label="Move left">◀</button>
-            <button class="touch-btn" id="move-right" data-key="right" aria-label="Move right">▶</button>
+        <div id="mobile-pad" aria-label="Movement joystick">
+            <div id="joystick-knob"></div>
         </div>
         <div id="mobile-actions">
             <button class="touch-btn" id="mobile-jump" data-key="jump">JUMP</button>
