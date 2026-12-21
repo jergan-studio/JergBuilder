@@ -145,31 +145,118 @@ document.querySelectorAll('.skin-card').forEach(card => {
 const modFileInput = document.getElementById('mod-file-input');
 const loadedModsList = document.getElementById('loaded-mods-list');
 
-if (modFileInput) {
-    modFileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
+// Keep a registry so multiple mods can be loaded without replacing the previous
+// status message. The registry is also exposed for mod authors and debugging.
+window.JergMods = window.JergMods || {};
+window.JergMods.loaded = window.JergMods.loaded || [];
+
+function renderLoadedMods() {
+    if (!loadedModsList) return;
+    loadedModsList.replaceChildren();
+
+    if (!window.JergMods.loaded.length) {
+        loadedModsList.textContent = 'No mods loaded';
+        return;
+    }
+
+    window.JergMods.loaded.forEach(mod => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0;padding:7px 9px;background:rgba(0,0,0,.28);border:1px solid #444;border-radius:4px;';
+        const name = document.createElement('span');
+        name.textContent = '✓ ' + mod.name;
+        name.style.cssText = 'min-width:0;overflow-wrap:anywhere;text-align:left;';
+        const status = document.createElement('span');
+        status.textContent = 'Loaded';
+        status.style.cssText = 'color:#00ffcc;white-space:nowrap;font-size:11px;';
+        row.append(name, status);
+        loadedModsList.appendChild(row);
+    });
+}
+
+function loadModFile(file) {
+    return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error('No file selected.'));
+        if (!/\.js$/i.test(file.name)) return reject(new Error('Choose a JavaScript (.js) mod file.'));
+        if (file.size > 2 * 1024 * 1024) return reject(new Error('Mod is too large. Maximum size is 2 MB.'));
+        if (window.JergMods.loaded.some(mod => mod.name.toLowerCase() === file.name.toLowerCase())) {
+            return reject(new Error(file.name + ' is already loaded. Refresh the page before loading it again.'));
+        }
 
         const reader = new FileReader();
-        reader.onload = function(event) {
-            try {
-                const scriptEl = document.createElement('script');
-                scriptEl.textContent = event.target.result;
-                document.body.appendChild(scriptEl);
+        reader.onerror = () => reject(new Error('The browser could not read this file.'));
+        reader.onload = () => {
+            const source = String(reader.result || '');
+            if (!source.trim()) return reject(new Error('This mod file is empty.'));
 
-                if (loadedModsList) {
-                    loadedModsList.innerText = `Active Mod: ${file.name}`;
+            // Use a classic script so mods can access window.THREE, window.scene,
+            // window.player and other globals exposed by JergBuilder.
+            const script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.dataset.jergMod = file.name;
+            script.text = source + '\n//# sourceURL=jergbuilder-mod-' + file.name.replace(/[^a-z0-9._-]/gi, '_');
+
+            let scriptError = null;
+            const onWindowError = event => {
+                const filename = String(event.filename || '');
+                if (!filename || filename.includes('jergbuilder-mod-' + file.name.replace(/[^a-z0-9._-]/gi, '_'))) {
+                    scriptError = event.error || new Error(event.message || 'The mod raised a JavaScript error.');
+                    event.preventDefault();
                 }
-                console.log(`Loaded Mod: ${file.name}`);
-            } catch (err) {
-                console.error("Mod Load Error:", err);
-                alert("Failed to run mod file.");
+            };
+
+            window.addEventListener('error', onWindowError, true);
+            try {
+                document.body.appendChild(script);
+                // Inline classic scripts execute immediately when appended.
+                window.removeEventListener('error', onWindowError, true);
+
+                if (scriptError) {
+                    script.remove();
+                    return reject(scriptError);
+                }
+
+                window.JergMods.loaded.push({
+                    name: file.name,
+                    loadedAt: Date.now(),
+                    element: script
+                });
+                renderLoadedMods();
+                console.info('[JergBuilder Mods] Loaded:', file.name);
+                resolve(file.name);
+            } catch (error) {
+                window.removeEventListener('error', onWindowError, true);
+                script.remove();
+                reject(error);
             }
         };
-
         reader.readAsText(file);
     });
 }
+
+window.JergMods.load = loadModFile;
+window.JergMods.list = () => window.JergMods.loaded.map(({ name, loadedAt }) => ({ name, loadedAt }));
+
+if (modFileInput) {
+    modFileInput.addEventListener('change', async event => {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+
+        for (const file of files) {
+            try {
+                const name = await loadModFile(file);
+                console.info('[JergBuilder Mods] Ready:', name);
+            } catch (error) {
+                console.error('[JergBuilder Mods] Failed:', file.name, error);
+                alert('Could not load ' + file.name + ':\\n' + (error?.message || String(error)));
+            }
+        }
+
+        // Allows selecting the same file again after refreshing or fixing it.
+        event.target.value = '';
+    });
+}
+
+renderLoadedMods();
 
 // --- 4. BACKGROUND MUSIC ---
 const bgMusic = new Audio('https://github.com/jergan-studio/JergBuilder/raw/refs/heads/main/Assets/monume-roblox-minecraft-fortnite-video-game-music-498036.mp3');
