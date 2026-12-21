@@ -216,7 +216,8 @@ export class MapGenerator {
 
         const block = new THREE.Mesh(this.blockGeometry, material);
         block.position.set(x + 0.5, y + 0.5, z + 0.5);
-        block.userData.blockType = blockType || material.name || 'block';
+        const materialKey = Object.keys(this.materials).find(key => this.materials[key] === material);
+        block.userData.blockType = blockType || materialKey || 'block';
         block.castShadow = true;
         block.receiveShadow = true;
 
