@@ -253,6 +253,7 @@ window.addEventListener('contextmenu', (e) => e.preventDefault());
 
 window.addEventListener('mousedown', (e) => {
     if (!gameStarted || document.pointerLockElement !== renderer.domElement || !player || !mapGenerator) return;
+    if (survivalMode) return; // SurvivalMode handles harvesting and inventory.
 
     const target = player.getLookAtBlock();
     if (!target) return;
