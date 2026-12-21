@@ -227,14 +227,16 @@ function launchSingleplayer(mode = 'creative') {
     }
 
     document.getElementById('ui-overlay')?.classList.add('hidden');
-    renderer.domElement.requestPointerLock();
+    const touchMode = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 800;
+    document.getElementById('touch-controls')?.classList.toggle('active', touchMode);
+    if (!touchMode && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
 }
 
 bindClick('btn-play-world', () => launchSingleplayer('creative'));
 bindClick('btn-play-survival', () => launchSingleplayer('survival'));
 
 document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== renderer.domElement) {
+    if (document.pointerLockElement !== renderer.domElement && !gameStarted) {
         document.getElementById('ui-overlay')?.classList.remove('hidden');
         showScreen('title');
     } else {
@@ -243,16 +245,48 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 renderer.domElement.addEventListener('click', () => {
-    if (gameStarted && document.pointerLockElement !== renderer.domElement) {
+    if (gameStarted && !window.matchMedia('(pointer: coarse)').matches && document.pointerLockElement !== renderer.domElement) {
         renderer.domElement.requestPointerLock();
     }
+});
+
+
+function mobileBlockAction(action) {
+    if (!gameStarted || !player || !mapGenerator) return;
+    const target = player.getLookAtBlock();
+    if (!target) return;
+    if (action === 'break') {
+        if (survivalMode) survivalMode.breakBlock(target.targetBlock);
+        else mapGenerator.removeBlock(target.targetBlock.x, target.targetBlock.y, target.targetBlock.z);
+    } else if (action === 'place') {
+        const activeKey = blockInventory[selectedSlotIndex].key;
+        const mat = mapGenerator.materials[activeKey] || mapGenerator.materials.grass;
+        if (survivalMode) survivalMode.placeBlock(target.placeBlock);
+        else mapGenerator.addBlock(target.placeBlock.x, target.placeBlock.y, target.placeBlock.z, mat);
+    }
+}
+document.querySelectorAll('#mobile-pad [data-key], #mobile-actions [data-key]').forEach(button => {
+    const key = button.dataset.key;
+    const down = event => { event.preventDefault(); player && (player.keys[key] = true); button.setPointerCapture?.(event.pointerId); };
+    const up = event => { event.preventDefault(); if (player) player.keys[key] = false; };
+    button.addEventListener('pointerdown', down);
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, up));
+});
+document.getElementById('mobile-break')?.addEventListener('pointerdown', e => { e.preventDefault(); mobileBlockAction('break'); });
+document.getElementById('mobile-place')?.addEventListener('pointerdown', e => { e.preventDefault(); mobileBlockAction('place'); });
+document.getElementById('hotbar')?.addEventListener('click', e => {
+    const slot = e.target.closest('.hotbar-slot');
+    if (!slot) return;
+    const index = [...slot.parentElement.children].indexOf(slot);
+    selectSlot(index);
+    if (survivalMode) { survivalMode.selected = index; survivalMode.renderHotbar(); }
 });
 
 // --- 9. BLOCK BREAK & PLACE CONTROLS ---
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 
 window.addEventListener('mousedown', (e) => {
-    if (!gameStarted || document.pointerLockElement !== renderer.domElement || !player || !mapGenerator) return;
+    if (!gameStarted || (!window.matchMedia('(pointer: coarse)').matches && document.pointerLockElement !== renderer.domElement) || !player || !mapGenerator) return;
     if (survivalMode) return; // SurvivalMode handles harvesting and inventory.
 
     const target = player.getLookAtBlock();
