@@ -114,6 +114,7 @@ bindClick('btn-create-creative', () => createWorld('creative'));
 bindClick('btn-create-survival', () => createWorld('survival'));
 bindClick('btn-resume', resumeGame);
 bindClick('btn-quit-world', () => {
+    clearPlayerKeys();
     document.exitPointerLock?.();
     sessionStorage.setItem('jergbuilder.openMenu', 'worlds');
     window.location.reload();
@@ -253,6 +254,8 @@ window.scene = scene; // Expose scene globally for mods
 
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+window.renderer = renderer; // Expose renderer for shader mods
+window.camera = camera;
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
@@ -307,36 +310,101 @@ function launchSingleplayer(mode = 'creative', seed = null) {
     if (!touchMode && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
 }
 
+let modsOpen = false;
+
+function clearPlayerKeys() {
+    if (player?.keys) {
+        Object.keys(player.keys).forEach(key => { player.keys[key] = false; });
+    }
+}
+
 function resumeGame() {
+    modsOpen = false;
+    clearPlayerKeys();
+    document.getElementById('touch-controls')?.classList.toggle(
+        'active',
+        window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 800
+    );
     document.getElementById('ui-overlay')?.classList.add('hidden');
     if (player && !window.matchMedia('(pointer: coarse)').matches) {
         renderer.domElement.requestPointerLock?.();
     }
-    if (player) {
-        Object.keys(player.keys).forEach(key => player.keys[key] = false);
-    }
 }
+
 function pauseGame() {
     if (!gameStarted) return;
-    Object.keys(player?.keys || {}).forEach(key => { if (player) player.keys[key] = false; });
+    modsOpen = false;
+    clearPlayerKeys();
     document.exitPointerLock?.();
     document.getElementById('touch-controls')?.classList.remove('active');
     document.getElementById('ui-overlay')?.classList.remove('hidden');
     showScreen('pause');
 }
+
+function openModsUI() {
+    if (modsOpen) {
+        closeModsUI();
+        return;
+    }
+
+    modsOpen = true;
+    clearPlayerKeys();
+    document.exitPointerLock?.();
+    document.getElementById('touch-controls')?.classList.remove('active');
+    document.getElementById('ui-overlay')?.classList.remove('hidden');
+    showScreen('mods');
+}
+
+function closeModsUI() {
+    if (!modsOpen) return;
+    modsOpen = false;
+
+    if (gameStarted) {
+        resumeGame();
+    } else {
+        document.getElementById('ui-overlay')?.classList.remove('hidden');
+        showScreen('title');
+    }
+}
+
+// Esc works as a repeatable toggle: pause, resume, pause, resume.
+// K opens/closes the Mods screen while playing or from the title menu.
 window.addEventListener('keydown', event => {
-    if (event.code !== 'Escape' || !gameStarted) return;
-    event.preventDefault();
-    if (!panels.pause?.classList.contains('hidden')) resumeGame();
-    else pauseGame();
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+
+    if (event.code === 'Escape') {
+        if (modsOpen) {
+            event.preventDefault();
+            closeModsUI();
+            return;
+        }
+        if (!gameStarted) return;
+        event.preventDefault();
+        if (!panels.pause?.classList.contains('hidden')) resumeGame();
+        else pauseGame();
+        return;
+    }
+
+    if (event.code === 'KeyK') {
+        const active = document.activeElement;
+        if (active && /INPUT|TEXTAREA|SELECT/.test(active.tagName)) return;
+        event.preventDefault();
+        if (modsOpen) {
+            closeModsUI();
+        } else if (gameStarted) {
+            openModsUI();
+        } else {
+            showScreen(panels.mods?.classList.contains('hidden') ? 'mods' : 'title');
+        }
+    }
 });
 
 document.addEventListener('pointerlockchange', () => {
     const overlay = document.getElementById('ui-overlay');
     if (!gameStarted) {
-        if (document.pointerLockElement !== renderer.domElement) {
+        if (document.pointerLockElement !== renderer.domElement && !modsOpen) {
             overlay?.classList.remove('hidden');
-            showScreen('title');
+            if (panels.mods?.classList.contains('hidden')) showScreen('title');
         }
         return;
     }
