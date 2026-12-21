@@ -235,6 +235,13 @@
             #crosshair { display:none; }
         }
 
+        #world-name { width:100%; padding:11px; background:#171717; color:#fff; border:1px solid #666; border-radius:4px; font:14px inherit; }
+        #world-list { width:100%; display:flex; flex-direction:column; gap:8px; max-height:42vh; overflow-y:auto; }
+        .world-entry { width:100%; display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:center; padding:8px; background:#252525; border:1px solid #555; border-radius:5px; }
+        .world-name { min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:left; font-size:13px; }
+        .world-entry .menu-btn { width:auto; padding:8px 10px; font-size:12px; }
+        #world-empty { color:#aaa; font-size:12px; text-align:center; padding:12px; }
+        .pause-hint { color:#aaa; font-size:12px; text-align:center; }
         .hotbar-number {
             position: absolute;
             top: 2px;
@@ -285,9 +292,18 @@
 
         <div id="menu-worlds" class="menu-panel hidden">
             <h2>Select World</h2>
-            <button id="btn-play-world" class="menu-btn">▶ Play Creative</button>
-            <button id="btn-play-survival" class="menu-btn">🌲 Play Survival</button>
+            <input id="world-name" maxlength="28" placeholder="Enter world name" autocomplete="off">
+            <button id="btn-create-creative" class="menu-btn">＋ Create Creative World</button>
+            <button id="btn-create-survival" class="menu-btn">🌲 Create Survival World</button>
+            <div id="world-list"></div>
             <button class="menu-btn btn-back">Back</button>
+        </div>
+
+        <div id="menu-pause" class="menu-panel hidden">
+            <h2>Paused</h2>
+            <p class="pause-hint">Game paused · Press Esc to resume</p>
+            <button id="btn-resume" class="menu-btn">Resume Game</button>
+            <button id="btn-quit-world" class="menu-btn">Quit to Worlds</button>
         </div>
 
         <div id="menu-mods" class="menu-panel hidden">
