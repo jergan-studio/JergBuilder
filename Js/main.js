@@ -332,11 +332,20 @@ window.addEventListener('keydown', event => {
 });
 
 document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== renderer.domElement && !gameStarted) {
-        document.getElementById('ui-overlay')?.classList.remove('hidden');
-        showScreen('title');
-    } else {
-        document.getElementById('ui-overlay')?.classList.add('hidden');
+    const overlay = document.getElementById('ui-overlay');
+    if (!gameStarted) {
+        if (document.pointerLockElement !== renderer.domElement) {
+            overlay?.classList.remove('hidden');
+            showScreen('title');
+        }
+        return;
+    }
+    if (document.pointerLockElement === renderer.domElement) {
+        overlay?.classList.add('hidden');
+    } else if (!window.matchMedia('(pointer: coarse)').matches) {
+        Object.keys(player?.keys || {}).forEach(key => { if (player) player.keys[key] = false; });
+        overlay?.classList.remove('hidden');
+        showScreen('pause');
     }
 });
 
